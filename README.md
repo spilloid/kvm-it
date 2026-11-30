@@ -13,7 +13,7 @@ HDMI capture card, and one app.
 ## Three steps
 
 1. **Get the parts.** An ESP32-S3 board with two USB-C ports (**COM** and **USB**) and a USB HDMI capture card. Details: [get started](docs/getting-started.md).
-2. **Install the app.** Download from [Releases](https://github.com/spilloid/kvm-it/releases): a signed `.msi`/`.zip` for **Windows 11**, a `.dmg` for **macOS** (Apple silicon), an
+2. **Install the app.** Download from [Releases](https://github.com/spilloid/kvm-it/releases): a signed `.msi`/`.zip` for **Windows 11**, a `.dmg` for **macOS** (choose `arm64` for Apple silicon or `x86_64` for Intel), an
    `.AppImage` for **Linux**. Double-click or `chmod +x`. That is the whole "dev environment": **no Rust, no Docker, no drivers, no DLLs to hunt down.**
 3. **Plug in.** Open **Tools**, choose **Devices**, then **Flash adapter…**. The app includes the firmware. Click **Connect** to pair and drive.
 
@@ -125,6 +125,7 @@ not bare-metal Windows).
 | Sign-in read back before Enter, organisation check by reading the password page (0.6.0) | **host-tested**; **VM-verified**: a typed sign-in read back exactly, and the stop with Caps Lock on. The account check on a real password page **not verified** |
 | Named laptops, a record of every live run, recovering a run cut short (0.6.0) | **host-tested** (including each crash point while a run finishes); the laptop field looked at in the app; not yet through a crash on a real run |
 | Firmware 0.2.1: no pairing window at power-on once paired (bundled since 0.6.0) | **built** in the pinned ESP-IDF container and bundled; **not yet run on a board** |
+| macOS as the controller (Intel) | **Host-tested** on an Intel Mac running macOS 15.8.3 with v0.8.2. The CLI reported the release version and the GUI launched. Adapter pairing and video capture on Intel await a hardware pass. |
 | macOS as the controller (Apple silicon; AVFoundation capture, CoreBluetooth link and pairing, Quartz keyboard grab, flasher, recording) | **hardware-verified** on a real Mac (0.4.6, 2026-10-08, maintainer): an adapter and a live picture from an HDMI capture card, every button in the app's menu clicked through, and two boards reflashed from the Mac and working afterwards. **Not exercised:** recording with sound, the YUYV colour and capture-card-unplug cases, wheel/touchpad on a target (issues #31-#34), ISO Apple keyboards. Shipped as `kvm-it-X.Y.Z-macos-arm64.dmg` (named `-preview` up to 0.4.6); ad-hoc signed, not notarized: macOS asks you to allow it |
 | Session recording (GIF / WebM through `ffmpeg`, sound opt-in) | **host-tested** only (v0.4.4: unit tests plus the encoder against a real ffmpeg on synthetic frames); **not run with a real capture card, the capture card's audio, or the GUI button on hardware** |
 

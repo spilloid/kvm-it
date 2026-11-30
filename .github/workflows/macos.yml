@@ -1,9 +1,9 @@
 name: macOS
 
 # The macOS controller (hardware-verified on a real Mac since 0.4.7). The workspace must keep compiling and passing its
-# tests on Apple silicon, and the app must keep packaging into a .dmg.
+# tests on Intel and Apple silicon, and the app must keep packaging into a .dmg.
 #   - push to main / pull request: test + package + smoke test; the .dmg is an artifact of the run
-#   - release published: build the tag and attach kvm-it-X.Y.Z-macos-arm64.dmg (+ .sha256)
+#   - release published: build the tag and attach both architecture-specific disk images and checksums
 #   - manual: build a tag; attach it only when `attach` is true
 # The image is ad-hoc signed, not notarized: Gatekeeper refuses it until the user allows it (see the release notes).
 on:
@@ -25,7 +25,7 @@ on:
         default: ''
         type: string
       attach:
-        description: Attach the preview .dmg to that release
+        description: Attach both macOS disk images to that release
         required: false
         default: false
         type: boolean
@@ -35,15 +35,23 @@ permissions:
 
 jobs:
   macos:
-    runs-on: macos-15
-    outputs:
-      tag: ${{ steps.meta.outputs.tag }}
+    name: macOS (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: x86_64
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+    env:
+      ARCH: ${{ matrix.arch }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.tag || github.event.release.tag_name || github.sha }}
       - name: Check the tag against VERSION (releases and manual runs)
-        id: meta
         env:
           RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}
         run: |
@@ -51,7 +59,7 @@ jobs:
             [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid release tag"; exit 1; }
             [ "v$(tr -d '[:space:]' < VERSION)" = "$RELEASE_TAG" ] || { echo "VERSION does not match the tag"; exit 1; }
           fi
-          echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          test "$(uname -m)" = "$ARCH"
       - name: Rust toolchain (same version as the containers)
         run: rustup toolchain install 1.99.0 --profile minimal && rustup default 1.99.0
       - uses: actions/cache@v4
@@ -60,8 +68,8 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             desktop/target
-          key: macos-cargo-${{ hashFiles('desktop/Cargo.lock') }}
-          restore-keys: macos-cargo-
+          key: macos-cargo-${{ matrix.arch }}-${{ hashFiles('desktop/Cargo.lock') }}
+          restore-keys: macos-cargo-${{ matrix.arch }}-
       - name: Test
         working-directory: desktop
         run: cargo test --workspace --locked
@@ -73,42 +81,51 @@ jobs:
           got="$(dist-macos/stage/kvm-it.app/Contents/MacOS/kvmit --version)"
           echo "kvmit --version: $got"
           case "$got" in *"$want"*) ;; *) echo "version mismatch (want $want)"; exit 1;; esac
-          hdiutil verify dist-macos/kvm-it-*.dmg
+          dmg="dist-macos/kvm-it-$want-macos-$ARCH.dmg"
+          hdiutil verify "$dmg"
           python3 scripts/licenses.py --check
           # compare from the finished .dmg, not the staging folder it was made from
           mnt="$(mktemp -d)"
-          hdiutil attach -readonly -nobrowse -mountpoint "$mnt" dist-macos/kvm-it-*.dmg
+          hdiutil attach -readonly -nobrowse -mountpoint "$mnt" "$dmg"
+          for exe in kvmit kvmit-gui; do
+            lipo "$mnt/kvm-it.app/Contents/MacOS/$exe" -verify_arch "$ARCH"
+          done
           for f in LICENSE THIRD_PARTY_NOTICES.md THIRD_PARTY_LICENSES.html THIRD_PARTY_FIRMWARE_LICENSES.txt; do cmp "$f" "$mnt/kvm-it.app/Contents/Resources/$f"; done
           diff -r firmware/release "$mnt/kvm-it.app/Contents/MacOS/firmware"
           python3 tools/mcp-smoke.py --binary "$mnt/kvm-it.app/Contents/MacOS/kvmit"
           hdiutil detach "$mnt"
-          shasum -a 256 -c dist-macos/kvm-it-*.dmg.sha256 2>/dev/null || (cd dist-macos && shasum -a 256 -c kvm-it-*.dmg.sha256)
+          (cd dist-macos && shasum -a 256 -c "${dmg##*/}.sha256")
       - uses: actions/upload-artifact@v4
         with:
-          name: kvm-it-macos
+          name: kvm-it-macos-${{ matrix.arch }}
           path: |
             dist-macos/kvm-it-*.dmg
             dist-macos/kvm-it-*.dmg.sha256
           if-no-files-found: error
 
   attach:
-    name: Attach the .dmg to the release
+    name: Attach the macOS disk images to the release
     needs: macos
-    if: ${{ needs.macos.outputs.tag != '' && (github.event_name == 'release' || inputs.attach) }}
+    if: ${{ github.event_name == 'release' || (inputs.attach && inputs.tag != '') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
-      TAG: ${{ needs.macos.outputs.tag }}
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: kvm-it-macos
+          pattern: kvm-it-macos-*
+          merge-multiple: true
           path: assets
       - name: Re-check, then upload
         working-directory: assets
         run: |
-          for f in *.sha256; do sha256sum --check --strict "$f"; done
-          ls *.dmg >/dev/null
-          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber *.dmg *.dmg.sha256
+          files=()
+          for arch in arm64 x86_64; do
+            dmg="kvm-it-${TAG#v}-macos-$arch.dmg"
+            sha256sum --check --strict "$dmg.sha256"
+            files+=("$dmg" "$dmg.sha256")
+          done
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "${files[@]}"

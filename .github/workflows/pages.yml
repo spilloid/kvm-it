@@ -42,7 +42,8 @@ jobs:
               { tag: .tag_name, version: (.tag_name | ltrimstr("v")), url: .html_url, date: (.published_at // .created_at),
                 prerelease: .prerelease,
                 windows_msi: pick("-windows-x64.msi"), windows_zip: pick("-windows-x64.zip"),
-                linux: pick("-x86_64.AppImage"), mac: (pick("-macos-arm64.dmg") // pick("-macos-arm64-preview.dmg")) }
+                linux: pick("-x86_64.AppImage"), mac: (pick("-macos-arm64.dmg") // pick("-macos-arm64-preview.dmg")),
+                mac_intel: pick("-macos-x86_64.dmg") }
               end' releases.json > docs/_data/release.json
           cat docs/_data/release.json
       - uses: actions/configure-pages@v5
