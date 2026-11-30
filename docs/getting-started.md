@@ -10,7 +10,7 @@ Three things to do: **get the parts, install the app, plug in.** No toolchains, 
 |---|---|
 | **The hands** | An ESP32-S3 dev board with **two** USB-C ports, labelled **COM** and **USB**. About ten bucks. We test on the YD-ESP32-23; details in the [hardware guide](hardware.md). |
 | **The eyes** | A USB HDMI capture card, the cheap generic kind (it just has to be a normal USB video device). No drivers. Optional: without one you get no picture, but you can still type and click. |
-| **The brain** | Your computer, on **Windows 11**, **Linux** or **macOS** (Apple silicon), with Bluetooth LE. The *target* can be anything with a USB port and an HDMI output, running anything or nothing. |
+| **The brain** | Your computer, on **Windows 11**, **Linux** or **macOS** (Apple silicon or Intel), with Bluetooth LE. The *target* can be anything with a USB port and an HDMI output, running anything or nothing. |
 
 ## 2. The app
 
@@ -22,7 +22,8 @@ double-click it. That adds **kvm-it** to your Start menu. Prefer no installer? G
 normal distro (Debian 12 / Ubuntu 22.04 or newer) already has. To flash the adapter your user must be allowed to use serial
 ports: `sudo usermod -aG dialout $USER` (`uucp` on Arch), then log out and back in (the app says so if it is missing).
 
-**macOS (Apple silicon):** download `kvm-it-X.Y.Z-macos-arm64.dmg`, open it and drag **kvm-it** to
+**macOS:** In **About This Mac**, check the chip or processor. For an Apple M-series chip, download
+`kvm-it-X.Y.Z-macos-arm64.dmg`. For an Intel processor, download `kvm-it-X.Y.Z-macos-x86_64.dmg`. Open the image and drag **kvm-it** to
 Applications. It is not notarized yet, so the first time macOS blocks it: open *System Settings > Privacy & Security* and
 click **Open Anyway**. It asks for Bluetooth and Camera access when it first needs them; to send Cmd+Tab and friends to
 the target, add kvm-it under *Privacy & Security > Accessibility* (Ctrl+Option+Esc releases capture).

@@ -100,11 +100,12 @@ than ship unsigned, if any of them is missing. Steps 5 (smoke test) and the rele
   bundled firmware is identical to `firmware/release`) and, when a release is published, attaches
   `kvm-it-X.Y.Z-x86_64.AppImage` and its `.sha256`. To add one to an existing release: Actions > AppImage > Run
   workflow with the tag and `attach` ticked. It is not code-signed (checksum only); say so in the notes.
-- **macOS:** `.github/workflows/macos.yml` runs the workspace tests on Apple silicon, packages `scripts/build-dmg.sh`
-  into `kvm-it-X.Y.Z-macos-arm64.dmg`, smoke-tests it and, when a release is published, attaches it with its `.sha256`
+- **macOS:** `.github/workflows/macos.yml` runs workspace tests and `scripts/build-dmg.sh` on native Apple silicon and Intel runners.
+  After both disk images pass the smoke tests, CI attaches `kvm-it-X.Y.Z-macos-arm64.dmg` and
+  `kvm-it-X.Y.Z-macos-x86_64.dmg` with a separate `.sha256` for each
   (Actions > macOS > Run workflow with the tag and `attach` ticked for an existing release). Say in the notes, every
   release, that it is ad-hoc signed and not notarized (macOS asks the user to allow it in System Settings > Privacy &
-  Security). Hardware-verified on a Mac with an adapter and a capture card since 0.4.7 (the `-preview` label was dropped
+  Security). Hardware-verified on an Apple silicon Mac with an adapter and a capture card since 0.4.7 (the `-preview` label was dropped
   then; releases up to 0.4.6 carry it).
 
 ## 4. Build the assets

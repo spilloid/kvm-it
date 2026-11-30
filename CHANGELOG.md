@@ -2,6 +2,8 @@
 
 ## [0.8.2] - 2026-11-23
 
+- Intel Macs have a native `macos-x86_64.dmg` download. The CLI and GUI launched on macOS 15.8.3. Adapter pairing and video capture on Intel await a hardware pass.
+
 - Set a boot URL or supply your own `autoexec.ipxe` from the Flash adapter window, `kvmit flash`, or the full-control MCP tool `boot_drive_configure`. Append the active Ethernet MAC to a URL to use minute2win's per-machine boot endpoint.
 - Boot-drive changes and restore write and verify only the iPXE partition through the adapter's COM port. The target still starts the configured script after a keypress.
 
